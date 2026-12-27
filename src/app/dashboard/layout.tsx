@@ -1,20 +1,43 @@
-import { DashboardSidebar } from '@/components/dashboard-sidebar'
-import { DashboardHeader } from '@/components/dashboard-header'
+import { prisma } from "@/lib/prisma";
+import { requireWorkspaceContext } from "@/lib/dal/auth";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
+  const ctx = await requireWorkspaceContext("VIEWER");
+
+  const recentEvents = await prisma.workspaceEvent.findMany({
+    where: { workspaceId: ctx.workspace.id },
+    orderBy: { createdAt: "desc" },
+    take: 6,
+    select: {
+      id: true,
+      summary: true,
+      entityType: true,
+      createdAt: true,
+    },
+  });
+
   return (
-    <div className="min-h-screen bg-background">
-      <div className="flex">
-        <DashboardSidebar />
-        <div className="flex-1 flex flex-col">
-          <DashboardHeader />
-          <main className="flex-1 p-6">{children}</main>
-        </div>
-      </div>
-    </div>
-  )
+    <DashboardShell
+      user={ctx.user}
+      activeWorkspace={{
+        id: ctx.workspace.id,
+        name: ctx.workspace.name,
+        slug: ctx.workspace.slug,
+        role: ctx.role,
+        planTier: ctx.workspace.planTier,
+      }}
+      workspaces={ctx.workspaces}
+      recentEvents={recentEvents.map((e) => ({
+        ...e,
+        createdAt: e.createdAt.toISOString(),
+      }))}
+    >
+      {children}
+    </DashboardShell>
+  );
 }

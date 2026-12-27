@@ -1,146 +1,62 @@
-'use client'
+import { prisma } from "@/lib/prisma";
+import { requireWorkspaceContext } from "@/lib/dal/auth";
+import { canManageBilling } from "@/lib/dal/rbac";
+import { isStripeConfigured } from "@/lib/env";
+import { PLANS } from "@/config/brand";
+import { BillingConsole } from "@/components/dashboard/billing-console";
 
-import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Check, CreditCard } from 'lucide-react'
+export const metadata = {
+  title: "Billing & Plans",
+};
 
-const plans = [
-  {
-    name: 'Free',
-    price: '$0',
-    description: 'Perfect for getting started',
-    features: [
-      'Up to 3 projects',
-      'Basic analytics',
-      'Community support',
-      '1 team member',
-    ],
-    cta: 'Current Plan',
-    popular: false,
-  },
-  {
-    name: 'Pro',
-    price: '$29',
-    description: 'For growing teams',
-    features: [
-      'Unlimited projects',
-      'Advanced analytics',
-      'Priority support',
-      '5 team members',
-      'Custom integrations',
-      'API access',
-    ],
-    cta: 'Upgrade to Pro',
-    popular: true,
-  },
-  {
-    name: 'Enterprise',
-    price: '$99',
-    description: 'For large organizations',
-    features: [
-      'Everything in Pro',
-      'Unlimited team members',
-      'Dedicated support',
-      'SLA guarantee',
-      'Custom contracts',
-      'SSO & advanced security',
-    ],
-    cta: 'Contact Sales',
-    popular: false,
-  },
-]
+export default async function BillingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ checkout?: string }>;
+}) {
+  const { checkout } = await searchParams;
+  const ctx = await requireWorkspaceContext("VIEWER");
 
-export default function BillingPage() {
-  const [currentPlan] = useState('Free')
-  const supabase = createClient()
+  const [subscription, activeProjects, memberCount, pendingInvites] = await Promise.all([
+    prisma.subscription.findUnique({ where: { workspaceId: ctx.workspace.id } }),
+    prisma.project.count({
+      where: {
+        workspaceId: ctx.workspace.id,
+        status: { notIn: ["ARCHIVED", "COMPLETED"] },
+      },
+    }),
+    prisma.workspaceMembership.count({ where: { workspaceId: ctx.workspace.id } }),
+    prisma.workspaceInvitation.count({
+      where: {
+        workspaceId: ctx.workspace.id,
+        acceptedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+    }),
+  ]);
 
-  useEffect(() => {
-    // Fetch user's current subscription
-    const fetchSubscription = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-
-      // In a real app, you'd fetch from your subscriptions table
-      // setCurrentPlan(user.subscription?.plan || 'Free')
-    }
-    fetchSubscription()
-  }, [supabase])
+  const planDef = PLANS[ctx.workspace.planTier];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Billing & Plans</h1>
-        <p className="text-muted-foreground">Manage your subscription and payment methods</p>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
-            Current Plan
-          </CardTitle>
-          <CardDescription>
-            You are currently on the {currentPlan} plan
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-2xl font-bold">{currentPlan}</p>
-              <p className="text-sm text-muted-foreground">
-                {currentPlan === 'Free' ? 'No active subscription' : 'Next billing date: Jan 1, 2025'}
-              </p>
-            </div>
-            {currentPlan !== 'Free' && (
-              <Button variant="outline">Manage Subscription</Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-6 md:grid-cols-3">
-        {plans.map((plan) => (
-          <Card
-            key={plan.name}
-            className={`relative ${plan.popular ? 'border-primary' : ''}`}
-          >
-            {plan.popular && (
-              <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                <span className="bg-primary text-primary-foreground text-xs px-3 py-1 rounded-full font-medium">
-                  Popular
-                </span>
-              </div>
-            )}
-            <CardHeader>
-              <CardTitle>{plan.name}</CardTitle>
-              <CardDescription>{plan.description}</CardDescription>
-              <div className="mt-4">
-                <span className="text-4xl font-bold">{plan.price}</span>
-                <span className="text-muted-foreground">/month</span>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <ul className="space-y-3">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-2">
-                    <Check className="h-5 w-5 text-green-500 shrink-0 mt-0.5" />
-                    <span className="text-sm">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-              <Button
-                className="w-full"
-                variant={plan.popular ? 'default' : 'outline'}
-                disabled={currentPlan === plan.name}
-              >
-                {currentPlan === plan.name ? 'Current Plan' : plan.cta}
-              </Button>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    </div>
-  )
+    <BillingConsole
+      currentPlan={ctx.workspace.planTier}
+      subscriptionStatus={subscription?.status ?? "free"}
+      currentPeriodEnd={
+        subscription?.currentPeriodEnd
+          ? subscription.currentPeriodEnd.toISOString()
+          : null
+      }
+      cancelAtPeriodEnd={subscription?.cancelAtPeriodEnd ?? false}
+      hasStripeCustomer={Boolean(subscription?.stripeCustomerId)}
+      stripeConfigured={isStripeConfigured()}
+      canManageBilling={canManageBilling(ctx.role)}
+      activeProjects={activeProjects}
+      projectLimit={subscription?.projectLimit ?? planDef.projectLimit}
+      usedSeats={memberCount + pendingInvites}
+      seatLimit={subscription?.seatLimit ?? planDef.seatLimit}
+      checkoutBanner={
+        checkout === "success" || checkout === "cancelled" ? checkout : null
+      }
+    />
+  );
 }
