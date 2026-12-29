@@ -35,23 +35,7 @@ export const metadata: Metadata = {
   description: BRAND.tagline,
 };
 
-const themeInitScript = `
-(function(){
-  try {
-    var stored = localStorage.getItem('ledgerops-theme');
-    var mode = (stored === 'dark' || stored === 'light')
-      ? stored
-      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    if (mode === 'dark') {
-      document.documentElement.classList.add('dark');
-      document.documentElement.style.colorScheme = 'dark';
-    } else {
-      document.documentElement.classList.remove('dark');
-      document.documentElement.style.colorScheme = 'light';
-    }
-  } catch (e) {}
-})();
-`;
+const themeInitScript = `(function(){try{var s=localStorage.getItem('ledgerops-theme');var m=(s==='dark'||s==='light')?s:(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(m==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}else{document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';}}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -61,13 +45,20 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${fraunces.variable} ${plusJakartaSans.variable} ${ibmPlexMono.variable} h-full`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
-      <body className="min-h-full flex flex-col">
+      <body
+        suppressHydrationWarning
+        className="min-h-full flex flex-col"
+      >
+        {/* Placed inside body (not manual <head>) so browser extensions prepending scripts to <head> cannot break React hydration. */}
+        <script
+          id="ledgerops-theme-init"
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: themeInitScript }}
+        />
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>

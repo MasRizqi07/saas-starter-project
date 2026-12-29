@@ -18,6 +18,7 @@ export function formatShortDate(date: Date | string | null | undefined): string 
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   }).format(parsed);
 }
 
@@ -29,6 +30,7 @@ export function formatDateTime(date: Date | string): string {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "UTC",
   }).format(parsed);
 }
 
