@@ -89,7 +89,7 @@ export default async function DashboardOverviewPage() {
           <dt className="text-xs font-medium text-[var(--text-secondary)]">
             Active projects
           </dt>
-          <dd className="mt-2 flex items-baseline gap-2">
+          <dd className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="font-mono-tabular text-2xl font-semibold text-[var(--text-primary)]">
               {metrics.activeProjectsCount}
             </span>
@@ -103,7 +103,7 @@ export default async function DashboardOverviewPage() {
           <dt className="text-xs font-medium text-[var(--text-secondary)]">
             At-risk projects
           </dt>
-          <dd className="mt-2 flex items-baseline gap-2">
+          <dd className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="font-mono-tabular text-2xl font-semibold text-[var(--text-primary)]">
               {metrics.atRiskProjectsCount}
             </span>
@@ -117,7 +117,7 @@ export default async function DashboardOverviewPage() {
           <dt className="text-xs font-medium text-[var(--text-secondary)]">
             Open deliverables
           </dt>
-          <dd className="mt-2 flex items-baseline gap-2">
+          <dd className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="font-mono-tabular text-2xl font-semibold text-[var(--text-primary)]">
               {metrics.openTasksCount}
             </span>
@@ -131,7 +131,7 @@ export default async function DashboardOverviewPage() {
           <dt className="text-xs font-medium text-[var(--text-secondary)]">
             Active scope budget
           </dt>
-          <dd className="mt-2 flex items-baseline gap-2">
+          <dd className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="font-mono-tabular text-2xl font-semibold text-[var(--text-primary)]">
               {formatCurrencyCents(metrics.totalBudgetCents)}
             </span>

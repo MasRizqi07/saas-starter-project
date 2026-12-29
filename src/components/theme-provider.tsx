@@ -23,6 +23,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function applyThemeClass(mode: ThemeMode) {
   const root = document.documentElement;
+  root.classList.add("theme-switching");
   if (mode === "dark") {
     root.classList.add("dark");
     root.style.colorScheme = "dark";
@@ -30,6 +31,9 @@ function applyThemeClass(mode: ThemeMode) {
     root.classList.remove("dark");
     root.style.colorScheme = "light";
   }
+  // Force synchronous reflow so every token snaps cleanly in one frame.
+  void root.offsetHeight;
+  root.classList.remove("theme-switching");
 }
 
 function getClientThemeSnapshot(): ThemeMode {

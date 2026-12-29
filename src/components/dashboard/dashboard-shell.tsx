@@ -286,7 +286,7 @@ export function DashboardShell({
       {/* Desktop collapsible sidebar */}
       <aside
         className={cn(
-          "hidden shrink-0 flex-col border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] transition-[width] duration-200 md:flex",
+          "hidden shrink-0 flex-col overflow-hidden border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] transition-[width] duration-200 md:flex",
           collapsed ? "w-[74px]" : "w-[252px]"
         )}
       >
